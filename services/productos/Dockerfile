@@ -10,9 +10,9 @@ RUN groupadd --system --gid 10001 app \
 
 WORKDIR /srv
 COPY requirements.txt .
-# Security fix for zlib1g (Debian), only that package.
+# Security fixes for zlib1g, libzstd1 and OpenSSL (Debian), only those packages.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy \
  && rm -rf /var/lib/apt/lists/*
 # pip is removed after installing: its bundled copies of msgpack, urllib3 and
 # setuptools carried HIGH vulnerabilities, and the running service never needs pip.
