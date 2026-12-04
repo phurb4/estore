@@ -21,7 +21,7 @@ FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 # brings the container back to non-root.
 # nosemgrep: dockerfile.security.last-user-is-root.last-user-is-root -- root only for apk; the last USER (101) is non-root
 USER root
-RUN apk add --no-cache --upgrade brotli-libs curl libcurl libexpat libxml2 libxslt musl musl-utils zlib
+RUN apk add --no-cache --upgrade brotli-libs curl libcurl libexpat libxml2 libxslt musl musl-utils zlib busybox busybox-binsh ssl_client
 
 # Makes the entrypoint fill NGINX_LOCAL_RESOLVERS from /etc/resolv.conf, used by
 # the resolver line in the Nginx template.
