@@ -232,6 +232,28 @@ jobs:
           if grep -q ' FAIL ' "$RUNNER_TEMP/pss.txt"; then exit 1; fi
           grep -q ' PASS ' "$RUNNER_TEMP/pss.txt"
 
+  # IaC (Terraform): Checkov bloquea solo tres controles de IAM ya probados
+  # contra el codigo real (CKV_AWS_109, 49 y 63). CKV_AWS_356 (Resource "*")
+  # no se evalua: falla en politicas de solo lectura y de uso puntual que
+  # lo justifican. Imagen de Checkov 3.4.14 fijada por digest.
+  checkov:
+    name: IaC (Checkov, IAM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECKOV_IMAGE: bridgecrew/checkov@sha256:3f1d4443b31f76a125764803a786f1370a0fe84627d531e8890b7b5d35f73511
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Escanear Terraform (Checkov)
+        run: |
+          docker run --rm -v "$PWD/terraform:/tf:ro" \
+            "$CHECKOV_IMAGE" \
+            -d /tf --framework terraform \
+            --check CKV_AWS_109,CKV_AWS_49,CKV_AWS_63
+
   semgrep:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
