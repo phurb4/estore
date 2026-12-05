@@ -4,7 +4,7 @@
 # created per environment outside this repo, with these keys:
 #   DB_HOST, DB_NAME, DB_SSLMODE, CORS_ALLOWED_ORIGIN, COGNITO_ISSUER,
 #   COGNITO_JWKS_URL, COGNITO_CLIENT_ID, COGNITO_USER_POOL_ID,
-#   COGNITO_UPSTREAM, COGNITO_ENDPOINT, API_BASE_URL
+#   COGNITO_UPSTREAM, COGNITO_ENDPOINT, API_BASE_URL, TRUSTED_PROXY_CIDR
 # Database user and password never go in a ConfigMap: each service reads them
 # from a JSON file mounted from AWS Secrets Manager (secretproviderclass.yaml).
 apiVersion: v1

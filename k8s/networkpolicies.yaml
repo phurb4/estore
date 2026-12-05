@@ -1,8 +1,8 @@
 # Default deny, then open only what the store needs:
-#   Internet -> ingress controller -> frontend -> productos / pedidos -> database
+#   Internet -> gateway proxy -> frontend -> productos / pedidos -> database
 # NetworkPolicy is enforced only if the cluster's network plugin supports it.
 # kind's default plugin enforces it since kind v0.24 (tested on v0.33.0 with
-# Kubernetes 1.37); on other clusters use a plugin that supports it, such as
+# Kubernetes 1.35); on other clusters use a plugin that supports it, such as
 # Calico or Cilium.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -36,7 +36,7 @@ spec:
         - protocol: TCP
           port: 53
 ---
-# Frontend: receives traffic only from the ingress controller; talks only to
+# Frontend: receives traffic only from the Gateway's proxy; talks only to
 # the two APIs. (The /idp route to the emulator is for local Compose only and
 # is not opened here.)
 apiVersion: networking.k8s.io/v1
@@ -51,9 +51,15 @@ spec:
   policyTypes: ["Ingress", "Egress"]
   ingress:
     - from:
+        # Envoy Gateway runs the proxy of this Gateway in its own namespace.
+        # In AWS (ALB) the source is the VPC range instead: adjust then.
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: estore
+              gateway.envoyproxy.io/owning-gateway-namespace: estore
       ports:
         - protocol: TCP
           port: 8080
