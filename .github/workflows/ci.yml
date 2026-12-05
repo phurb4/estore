@@ -299,6 +299,7 @@ jobs:
             -e COGNITO_USER_POOL_ID=us-east-1_TestPool1 \
             -e COGNITO_CLIENT_ID=testclient0123456789abcdef01 \
             -e COGNITO_ENDPOINT= \
+            -e TRUSTED_PROXY_CIDR=127.0.0.1/32 \
             estore-frontend:ci
           for i in $(seq 1 30); do
             docker exec frontend wget -q -O /dev/null http://127.0.0.1:8080/ && exit 0

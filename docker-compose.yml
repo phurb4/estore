@@ -180,6 +180,10 @@ services:
       COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:?Set COGNITO_USER_POOL_ID}
       COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:?Set COGNITO_CLIENT_ID}
       COGNITO_ENDPOINT: ${COGNITO_ENDPOINT:-}
+      # Address range of the proxy allowed to send the real client address in
+      # X-Forwarded-For. Set it in .env (with no proxy in front, any range that
+      # no client uses is fine).
+      TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:?Set TRUSTED_PROXY_CIDR}
     depends_on:
       api:
         condition: service_healthy

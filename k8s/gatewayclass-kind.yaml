@@ -1,0 +1,9 @@
+# GatewayClass for local tests in kind, served by Envoy Gateway (installed with
+# Helm, v1.10.0). It is not applied in AWS, where the class belongs to the AWS
+# Load Balancer Controller.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eg
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
