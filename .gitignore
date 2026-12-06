@@ -41,3 +41,7 @@ Thumbs.db
 
 # Reportes de escaneo locales
 *.sarif
+
+# Real-AWS Terraform: local state override and separate data dir
+*_override.tf
+.terraform-aws/

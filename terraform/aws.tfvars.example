@@ -1,0 +1,16 @@
+# Values for real AWS. Copy this file to aws.tfvars (git ignores *.tfvars) and
+# run Terraform with -var-file=aws.tfvars.
+# Replace every placeholder below in your local copy. Never put the real
+# account ID, credentials or personal addresses in this example file.
+environment = "aws"
+aws_region  = "us-east-2"
+
+# 12-digit ID of the real account. Terraform stops if the account in use is
+# different (protection against hitting the wrong account).
+expected_account_id = "000000000000"
+
+# Reserved test domain (RFC 2606). Use your own address in aws.tfvars.
+budget_alert_emails = ["you@example.test"]
+
+# Only used to build the IAM policy ARNs while the state is kept locally.
+state_bucket_name = "estore-tfstate-aws"
