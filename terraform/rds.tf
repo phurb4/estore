@@ -26,14 +26,14 @@ resource "aws_db_instance" "main" {
   username = "estore_admin"
   password = random_password.db_master.result
 
-  # Network placement comes from variables (no IDs in the code). Required on
-  # real AWS; left empty only for the emulator.
-  db_subnet_group_name   = var.db_subnet_group_name
-  vpc_security_group_ids = var.db_security_group_ids
+  # Network placement: private subnets and the database security group of
+  # network.tf (no IDs written in the code).
+  db_subnet_group_name   = aws_db_subnet_group.main.name
+  vpc_security_group_ids = [aws_security_group.database.id]
 
   # Never reachable from the Internet; services reach it from inside the VPC.
   publicly_accessible = false
-  multi_az            = false
+  multi_az            = var.db_multi_az
 
   iam_database_authentication_enabled = true
   auto_minor_version_upgrade          = true
