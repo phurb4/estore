@@ -53,18 +53,6 @@ variable "state_key" {
   default     = "estore/terraform.tfstate"
 }
 
-variable "db_subnet_group_name" {
-  description = "Name of an existing DB subnet group (private subnets). Optional only for the emulator; REQUIRED on real AWS, otherwise RDS lands in the default VPC."
-  type        = string
-  default     = null
-}
-
-variable "db_security_group_ids" {
-  description = "Security group IDs for the database (allow 5432 only from the services). Optional only for the emulator; REQUIRED on real AWS, otherwise the default security group is used."
-  type        = list(string)
-  default     = null
-}
-
 variable "protect_database" {
   description = "true on real AWS: deletion protection on and a final snapshot on destroy. false only for the emulator."
   type        = bool
@@ -119,4 +107,32 @@ variable "k8s_namespace" {
   description = "Kubernetes namespace of the services (see k8s/namespace.yaml)."
   type        = string
   default     = "estore"
+}
+
+variable "vpc_cidr" {
+  description = "Address range of the project VPC (private range). Pick one that does not overlap networks you may connect later. Subnets are /24 blocks of it."
+  type        = string
+  default     = "10.20.0.0/16"
+
+  validation {
+    condition     = can(cidrnetmask(var.vpc_cidr)) && tonumber(split("/", var.vpc_cidr)[1]) >= 16 && tonumber(split("/", var.vpc_cidr)[1]) <= 20
+    error_message = "vpc_cidr must be a valid range with a prefix between /16 and /20 (so /24 subnets fit)."
+  }
+}
+
+variable "az_count" {
+  description = "Availability zones used for the private subnets: 2 (minimum for the database) or 3."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.az_count >= 2 && var.az_count <= 3
+    error_message = "az_count must be 2 or 3."
+  }
+}
+
+variable "db_multi_az" {
+  description = "Keep a standby copy of the database in another zone. Roughly doubles the database cost, so it stays off until it is decided."
+  type        = bool
+  default     = false
 }

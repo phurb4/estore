@@ -12,3 +12,13 @@ output "pod_identity_role_arns" {
   description = "IAM role of each service for EKS Pod Identity."
   value       = { for name, role in aws_iam_role.pod_identity : name => role.arn }
 }
+
+output "vpc_id" {
+  description = "VPC of the project."
+  value       = aws_vpc.main.id
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet of each availability zone."
+  value       = { for az, subnet in aws_subnet.private : az => subnet.id }
+}

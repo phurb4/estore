@@ -48,6 +48,7 @@ provider "aws" {
     content {
       budgets        = endpoints.value
       cognitoidp     = endpoints.value
+      ec2            = endpoints.value
       ecr            = endpoints.value
       iam            = endpoints.value
       rds            = endpoints.value
