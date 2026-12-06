@@ -81,6 +81,28 @@ data "aws_iam_policy_document" "admin_temporary" {
     resources = ["arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${local.project}/*"]
   }
 
+  # Push images (ECR docs, "IAM permissions for pushing an image"): layer upload
+  # and manifest actions on the project repositories only.
+  statement {
+    sid = "PushProjectImages"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage",
+      "ecr:BatchGetImage",
+    ]
+    resources = ["arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${local.project}/*"]
+  }
+
+  # The registry login token has no resource-level permission: "*" is required.
+  statement {
+    sid       = "GetRegistryLoginToken"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
   # Cannot be narrowed: the user pool ID does not exist before creation, and
   # CreateUserPool has no resource-level permission.
   statement {
