@@ -254,6 +254,36 @@ jobs:
             -d /tf --framework terraform \
             --check CKV_AWS_109,CKV_AWS_49,CKV_AWS_63
 
+  # Deteccion de secretos: gitleaks escanea todo el historial de git (no solo
+  # el ultimo commit), asi que fetch-depth 0. Binario de version fija con
+  # SHA256 verificado (el de gitleaks_8.30.1_checksums.txt del release), sin
+  # acciones de terceros. Falla (exit 1) si encuentra algo y no imprime el
+  # secreto (--redact). Sin archivo de configuracion: reglas por defecto.
+  gitleaks:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar gitleaks (version fija, SHA256 verificado)
+        run: |
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$file"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Escanear el historial
+        run: gitleaks git --no-banner --redact --exit-code 1 .
+
   semgrep:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
