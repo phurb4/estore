@@ -2,7 +2,7 @@
 
 🇪🇸 Español · 🇬🇧 [English below](#english)
 
-![Arquitectura de Electronics Store](assets/ArchDiagram_ES.png)
+![Arquitectura de Electronics Store](assets/01Diagram_eStore_ES.png)
 
 Tienda online ficticia de electrónica, construida como proyecto de portfolio de seguridad y cloud. No procesa pagos reales: es la excusa para mostrar un ciclo completo de **construcción segura** (Fase 1), sobre el que después se apoya un proyecto de monitoreo, detección y respuesta (Fase 2).
 
@@ -13,12 +13,13 @@ Tienda online ficticia de electrónica, construida como proyecto de portfolio de
 | Estado | Qué |
 |---|---|
 | ✅ **Funciona en local** | Frontend con Nginx, API de Productos, API de Pedidos, PostgreSQL, login con Amazon Cognito (sobre el emulador Floci) con MFA opcional por TOTP, e historial de pedidos por usuario |
-| ✅ **Automatizado en CI** | Tests unitarios y de integración (PostgreSQL real, seguridad por filas y validación de tokens contra Floci), análisis estático con Semgrep, escaneo con Trivy (dependencias, secretos, configuración e imágenes), validación de los manifiestos de Kubernetes y un escaneo semanal programado |
-| ✅ **Infraestructura como código** | Terraform contra Floci: Cognito, repositorios ECR, RDS, roles IAM, estado remoto en S3, AWS Budgets y Secrets Manager, con una guarda que frena si la cuenta no es la esperada |
-| 🛠️ **Validado, sin probar en un cluster** | Manifiestos de Kubernetes con el estándar Pod Security «restricted» (17 de 17 controles en verde) |
-| 📐 **Planificado** | Probar Kubernetes en un cluster, ZAP dentro del CI, Docker Compose leyendo de Secrets Manager y despliegue en una cuenta real de AWS |
+| ✅ **Automatizado en CI** | Tests unitarios y de integración (PostgreSQL real, seguridad por filas y validación de tokens contra Floci), análisis estático con Semgrep, escaneo con Trivy (dependencias, secretos, configuración e imágenes), revisión de las políticas IAM de Terraform con Checkov, DAST pasivo con OWASP ZAP sobre el frontend, validación de los manifiestos de Kubernetes y un escaneo semanal programado |
+| ✅ **Infraestructura como código** | Un solo código de Terraform para Floci y AWS real, con una guarda que frena si la cuenta no es la esperada. Contra Floci: Cognito, repositorios ECR, RDS, roles IAM, estado remoto en S3, AWS Budgets y Secrets Manager. |
+| ☁️ **Desplegado en AWS real (us-east-2)** | Dos roles IAM (solo lectura y administración temporal), 3 repositorios ECR, Cognito y una VPC propia con 2 subredes privadas, el grupo de seguridad por defecto sin reglas y un grupo de seguridad para la base. Todavía no hay RDS, NAT ni cluster EKS |
+| ✅ **Probado en kind** | Manifiestos de Kubernetes con Gateway API como entrada, políticas de red, el secreto de la base montado como archivo y el estándar Pod Security «restricted» (17 de 17 controles en verde). Los roles de Pod Identity ya están en Terraform. Todavía no corrió en EKS |
+| 📐 **Planificado** | Kubernetes en EKS, la base RDS y el resto de la aplicación en AWS real, y Docker Compose leyendo de Secrets Manager |
 
-**Todavía no corre en AWS real.** Todo lo anterior se ejecuta en un emulador local.
+**La aplicación todavía no corre en AWS real.** En la cuenta real están la red, la identidad y los repositorios de imágenes; los servicios, la base de datos y Kubernetes se ejecutan en local (Compose, Floci y kind).
 
 
 ## Arquitectura
@@ -30,6 +31,7 @@ Tienda online ficticia de electrónica, construida como proyecto de portfolio de
 - **Datos:** PostgreSQL con un rol de base distinto para cada servicio.
 - **Local:** un solo `docker-compose.yml` levanta todo, incluido Floci.
 - **Infraestructura:** Terraform, con un único código para el emulador y para AWS real; cada entorno se elige con su archivo de valores.
+- **Kubernetes:** manifiestos en `k8s/` con Gateway API como entrada, políticas de red y el secreto de la base montado como archivo.
 
 ## Seguridad aplicada
 
@@ -48,11 +50,13 @@ Tienda online ficticia de electrónica, construida como proyecto de portfolio de
 **Pipeline y repositorio**
 - `main` está protegida: nada entra sin pull request y sin que pasen las 7 comprobaciones del CI. Se probó que un push directo es rechazado.
 - Trivy se instala con un binario de versión fija y SHA256 verificado, sin acciones de terceros; las acciones de GitHub están fijadas por commit.
+- Checkov revisa las políticas IAM de Terraform en cada cambio (controles CKV_AWS_109, CKV_AWS_49 y CKV_AWS_63) y ZAP baseline revisa el frontend, ambos dentro del CI.
 - Sin credenciales en el código: todo sale de variables de entorno o de Secrets Manager.
 
 **Infraestructura**
 - Una guarda de Terraform compara la cuenta en uso con la esperada y frena el plan si no coinciden (probada en ambos sentidos).
 - Dos roles con AssumeRole: uno de solo lectura permanente y otro de mayor privilegio para uso puntual, con MFA obligatorio y sesión de 1 hora.
+- En AWS real la red es propia: una VPC con subredes privadas, el grupo de seguridad por defecto sin reglas y un grupo de seguridad propio para la base.
 - Base de datos cifrada y no pública; claves generadas por Terraform y guardadas en Secrets Manager; los servicios leen su secreto con permiso de solo lectura sobre ese secreto.
 
 ![Siete verificaciones del CI en verde](assets/Stage7.png)
@@ -63,26 +67,25 @@ Tienda online ficticia de electrónica, construida como proyecto de portfolio de
 
 ## Lo que encontró una revisión
 
-Antes de dar por buena una etapa, se revisa. En una de esas revisiones apareció un fallo real: el rol de administración temporal podía modificar su propia política y darse permisos de administrador total. Se corrigió quitándole todas las acciones de escritura de IAM, y quedó documentado. También se detectaron vulnerabilidades en las imágenes base, que se actualizaron, y una regla de Semgrep que marcaba un falso positivo, que se silenció solo en esa línea y con el motivo escrito.
+Antes de dar por buena una etapa, se revisa. En una de esas revisiones apareció un fallo real: el rol de administración temporal podía modificar su propia política y darse permisos de administrador total. Se corrigió quitándole todas las acciones de escritura de IAM, y quedó documentado. También se detectaron vulnerabilidades en las imágenes base, que se actualizaron, y una regla de Semgrep que marcaba un falso positivo, que se silenció solo en esa línea y con el motivo escrito. Desde entonces, Checkov revisa las políticas IAM en cada cambio.
 
 ## Plan para AWS real
 
-El destino es una cuenta de AWS dedicada, dentro del free tier. Antes de desplegar:
+El destino es una cuenta de AWS dedicada, dentro del free tier. Ya están creadas la red, la identidad y los repositorios de imágenes. Falta:
 
-1. Confirmar el estado real del free tier y activar los avisos de AWS Budgets.
-2. Probar los manifiestos de Kubernetes en un cluster y decidir cómo se ejecuta cada servicio según el costo.
-3. Que los servicios en Kubernetes lean sus claves de Secrets Manager con una identidad propia por servicio.
-4. Definir la red de la base de datos (subredes y grupo de seguridad), que hoy queda sin valores para el emulador.
-5. Crear los recursos solo mientras se trabaja y destruirlos al terminar cada sesión.
+1. Confirmar hasta cuándo dura el crédito del plan gratuito (hoy hay un presupuesto de 10 USD con avisos).
+2. Crear la base RDS y decidir cómo salen los servicios a Internet según el costo (NAT frente a endpoints de VPC).
+3. Probar los manifiestos en EKS y asociar los roles de Pod Identity, que ya están escritos en Terraform.
+4. Crear los recursos con costo solo mientras se trabaja y destruirlos al terminar cada sesión.
 
 El vínculo con la Fase 2 será ese rol de solo lectura permanente y el de mayor privilegio de uso puntual, mediante AWS STS AssumeRole.
 
 ## Límites declarados
 
-1. No hay despliegue en AWS real ni se probó Kubernetes en un cluster todavía.
-2. El emulador no evalúa las políticas de IAM ni la condición de MFA: esas políticas están escritas, pero no verificadas hasta usar una cuenta real.
+1. En AWS real solo están la red, la identidad y los repositorios de imágenes: no hay RDS, NAT ni cluster EKS, y Kubernetes se probó únicamente en kind.
+2. El emulador no evalúa las políticas de IAM ni la condición de MFA. En la cuenta real, el rol de administración temporal exige MFA y no se pudo asumir con la sesión de la línea de comandos; quedó sin usar antes que debilitar el control. Además, la cuenta no permite contraseñas para usuarios IAM.
 3. Docker Compose sigue leyendo las claves de la base desde un archivo `.env` local; Secrets Manager se usa desde el código de los servicios y desde Terraform.
-4. ZAP (DAST) se ejecutó de forma local y todavía no forma parte del CI.
+4. ZAP (DAST) es pasivo y solo revisa el frontend dentro del CI: las APIs y la base no participan en ese escaneo.
 5. No hay pagos: la tienda no procesa transacciones reales.
 6. Las imágenes de los productos son provisorias y se van a reemplazar.
 
@@ -106,7 +109,7 @@ Los archivos `.github/crd-schemas/secrets-store.csi.x-k8s.io/secretproviderclass
 
 # Electronics Store — English
 
-![Electronics Store architecture](assets/ArchDiagram_EN.png)
+![Electronics Store architecture](assets/02Diagram_eStore_EN.png)
 
 A fictional online electronics store built as a security and cloud portfolio project. It processes no real payments: it is the excuse to show a full **secure build** cycle (Phase 1), on top of which a monitoring, detection and response project (Phase 2) will be built.
 
@@ -117,12 +120,13 @@ A fictional online electronics store built as a security and cloud portfolio pro
 | Status | What |
 |---|---|
 | ✅ **Works locally** | Nginx frontend, Products API, Orders API, PostgreSQL, Amazon Cognito login (on the Floci emulator) with optional TOTP MFA, and per-user order history |
-| ✅ **Automated in CI** | Unit and integration tests (real PostgreSQL, row-level security and token validation against Floci), static analysis with Semgrep, Trivy scans (dependencies, secrets, configuration and images), Kubernetes manifest validation and a scheduled weekly scan |
-| ✅ **Infrastructure as code** | Terraform against Floci: Cognito, ECR repositories, RDS, IAM roles, remote state in S3, AWS Budgets and Secrets Manager, with a guard that stops if the account is not the expected one |
-| 🛠️ **Validated, not run on a cluster** | Kubernetes manifests with the Pod Security "restricted" standard (17 of 17 controls passing) |
-| 📐 **Planned** | Run Kubernetes on a cluster, ZAP inside CI, Docker Compose reading from Secrets Manager and deployment to a real AWS account |
+| ✅ **Automated in CI** | Unit and integration tests (real PostgreSQL, row-level security and token validation against Floci), static analysis with Semgrep, Trivy scans (dependencies, secrets, configuration and images), Terraform IAM policy review with Checkov, passive DAST with OWASP ZAP on the frontend, Kubernetes manifest validation and a scheduled weekly scan |
+| ✅ **Infrastructure as code** | One Terraform codebase for Floci and real AWS, with a guard that stops if the account is not the expected one. Against Floci: Cognito, ECR repositories, RDS, IAM roles, remote state in S3, AWS Budgets and Secrets Manager. |
+| ☁️ **Deployed to real AWS (us-east-2)** | Two IAM roles (read-only and temporary admin), 3 ECR repositories, Cognito and a dedicated VPC with 2 private subnets, the default security group with no rules and a security group for the database. There is no RDS, NAT or EKS cluster yet |
+| ✅ **Tested on kind** | Kubernetes manifests with Gateway API as the entry point, network policies, the database secret mounted as a file and the Pod Security "restricted" standard (17 of 17 controls passing). The Pod Identity roles are already in Terraform. It has not run on EKS yet |
+| 📐 **Planned** | Kubernetes on EKS, the RDS database and the rest of the application on real AWS, and Docker Compose reading from Secrets Manager |
 
-**It does not run on real AWS yet.** Everything above runs on a local emulator.
+**The application does not run on real AWS yet.** The real account holds the network, the identity pieces and the image repositories; the services, the database and Kubernetes run locally (Compose, Floci and kind).
 
 ## Architecture
 
@@ -133,6 +137,7 @@ A fictional online electronics store built as a security and cloud portfolio pro
 - **Data:** PostgreSQL with a different database role for each service.
 - **Local:** a single `docker-compose.yml` starts everything, Floci included.
 - **Infrastructure:** Terraform, one codebase for the emulator and for real AWS; each environment is chosen with its own values file.
+- **Kubernetes:** manifests in `k8s/` with Gateway API as the entry point, network policies and the database secret mounted as a file.
 
 ## Security applied
 
@@ -151,11 +156,13 @@ A fictional online electronics store built as a security and cloud portfolio pro
 **Pipeline and repository**
 - `main` is protected: nothing is merged without a pull request and the 7 CI checks passing. A direct push was tested and rejected.
 - Trivy is installed from a pinned binary with a verified SHA256, with no third-party actions; GitHub Actions are pinned by commit.
+- Checkov reviews the Terraform IAM policies on every change (controls CKV_AWS_109, CKV_AWS_49 and CKV_AWS_63) and ZAP baseline scans the frontend, both inside CI.
 - No credentials in the code: everything comes from environment variables or Secrets Manager.
 
 **Infrastructure**
 - A Terraform guard compares the account in use with the expected one and stops the plan if they differ (tested both ways).
 - Two roles with AssumeRole: a permanent read-only one and a higher-privilege one for one-off use, with mandatory MFA and a 1-hour session.
+- On real AWS the network is dedicated: a VPC with private subnets, the default security group with no rules and a security group of its own for the database.
 - The database is encrypted and not public; passwords are generated by Terraform and stored in Secrets Manager; each service reads its own secret with read-only permission on it.
 
 ![Seven green CI checks](assets/Stage7.png)
@@ -166,26 +173,25 @@ A fictional online electronics store built as a security and cloud portfolio pro
 
 ## What a review found
 
-Before accepting a stage, it is reviewed. One of those reviews found a real flaw: the temporary admin role could edit its own policy and grant itself full administrator rights. It was fixed by removing every IAM write action from that role, and documented. The reviews also found vulnerabilities in the base images, which were updated, and a Semgrep false positive, which was silenced only on that line with the reason written next to it.
+Before accepting a stage, it is reviewed. One of those reviews found a real flaw: the temporary admin role could edit its own policy and grant itself full administrator rights. It was fixed by removing every IAM write action from that role, and documented. The reviews also found vulnerabilities in the base images, which were updated, and a Semgrep false positive, which was silenced only on that line with the reason written next to it. Since then, Checkov reviews the IAM policies on every change.
 
 ## Plan for real AWS
 
-The target is a dedicated AWS account within the free tier. Before deploying:
+The target is a dedicated AWS account within the free tier. The network, the identity pieces and the image repositories already exist. Still to do:
 
-1. Confirm the real free tier status and enable AWS Budgets alerts.
-2. Run the Kubernetes manifests on a cluster and decide how each service runs depending on cost.
-3. Have the Kubernetes services read their secrets from Secrets Manager with their own identity per service.
-4. Define the database network (subnets and security group), currently left empty for the emulator.
-5. Create resources only while working and destroy them at the end of each session.
+1. Confirm how long the free plan credit lasts (there is a 10 USD budget with alerts today).
+2. Create the RDS database and decide how the services reach the Internet depending on cost (NAT versus VPC endpoints).
+3. Run the manifests on EKS and attach the Pod Identity roles, which are already written in Terraform.
+4. Create resources that cost money only while working and destroy them at the end of each session.
 
 The link with Phase 2 will be that permanent read-only role and the higher-privilege one for one-off use, through AWS STS AssumeRole.
 
 ## Declared limits
 
-1. There is no deployment on real AWS and Kubernetes has not been run on a cluster yet.
-2. The emulator does not evaluate IAM policies or the MFA condition: those policies are written but unverified until a real account is used.
+1. Real AWS holds only the network, the identity pieces and the image repositories: there is no RDS, NAT or EKS cluster, and Kubernetes was tested only on kind.
+2. The emulator does not evaluate IAM policies or the MFA condition. In the real account, the temporary admin role requires MFA and could not be assumed with the command-line session; it was left unused rather than weaken the control. The account also does not allow passwords for IAM users.
 3. Docker Compose still reads the database passwords from a local `.env` file; Secrets Manager is used from the services' code and from Terraform.
-4. ZAP (DAST) was run locally and is not part of CI yet.
+4. ZAP (DAST) is passive and scans only the frontend inside CI: the APIs and the database are not part of that scan.
 5. There are no payments: the store processes no real transactions.
 6. Product images are temporary and will be replaced.
 
