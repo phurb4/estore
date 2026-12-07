@@ -65,6 +65,12 @@ Tienda online ficticia de electrónica, construida como proyecto de portfolio de
 
 ![La guarda de Terraform frena una cuenta equivocada](assets/wrongAWSaccount.png)
 
+![Recursos que Terraform creó en AWS real](assets/03TF_StateList.png)
+
+![Checkov: 19 chequeos aprobados y 0 fallidos](assets/04Checkov.png)
+
+![CI completo en verde en el merge del PR #22](assets/05PR22.png)
+
 ## Lo que encontró una revisión
 
 Antes de dar por buena una etapa, se revisa. En una de esas revisiones apareció un fallo real: el rol de administración temporal podía modificar su propia política y darse permisos de administrador total. Se corrigió quitándole todas las acciones de escritura de IAM, y quedó documentado. También se detectaron vulnerabilidades en las imágenes base, que se actualizaron, y una regla de Semgrep que marcaba un falso positivo, que se silenció solo en esa línea y con el motivo escrito. Desde entonces, Checkov revisa las políticas IAM en cada cambio.
@@ -170,6 +176,12 @@ A fictional online electronics store built as a security and cloud portfolio pro
 ![A direct push to main is rejected](assets/pruebaproteccion.png)
 
 ![The Terraform guard stops a wrong account](assets/wrongAWSaccount.png)
+
+![Resources Terraform created on real AWS](assets/03TF_StateList.png)
+
+![Checkov: 19 checks passed and 0 failed](assets/04Checkov.png)
+
+![Full CI green on the merge of PR #22](assets/05PR22.png)
 
 ## What a review found
 
