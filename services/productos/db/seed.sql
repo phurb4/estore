@@ -1,7 +1,6 @@
 -- Products service seed data (PostgreSQL).
 -- SAMPLE DATA: prices, descriptions and capacities are invented examples.
--- Products 19-21 (Smart TV) use a placeholder image to be replaced later by a
--- real photo with the same file name.
+-- Products 19-21 (Smart TV) use generic logo-free photos (no real brands).
 -- Idempotent: safe to run more than once, it never deletes rows.
 -- Run it inside one transaction (psql --single-transaction), so this file has
 -- no BEGIN/COMMIT.
@@ -37,9 +36,9 @@ FROM (VALUES
     (16, 'Large-Screen Smartphone with Stylus',  '5.7" smartphone with a stylus.',                             'mobiles-tablets',      399.00, 'product-16.png', FALSE),
     (17, 'Smartphone with Silicone Case',        'Black smartphone with a protective silicone case.',          'mobiles-tablets',      129.00, 'product-17.png', FALSE),
     (18, 'Classic Smartphone 16GB',              'Black smartphone with a camera on the back.',                'mobiles-tablets',      149.00, 'product-18.png', FALSE),
-    (19, 'Smart TV 01',                          '43" Smart TV.',                                              'smart-tv',             399.00, 'smart-tv-01.png', TRUE),
-    (20, 'Smart TV 02',                          '55" Smart TV.',                                              'smart-tv',             599.00, 'smart-tv-02.png', TRUE),
-    (21, 'Smart TV 03',                          '65" Smart TV.',                                              'smart-tv',             899.00, 'smart-tv-03.png', TRUE)
+    (19, 'Smart TV 01',                          '43" Smart TV.',                                              'smart-tv',             399.00, 'smart-tv-01.png', FALSE),
+    (20, 'Smart TV 02',                          '55" Smart TV.',                                              'smart-tv',             599.00, 'smart-tv-02.png', FALSE),
+    (21, 'Smart TV 03',                          '65" Smart TV.',                                              'smart-tv',             899.00, 'smart-tv-03.png', FALSE)
 ) AS v (id, name, description, category_slug, price, image_file, is_placeholder)
 JOIN categories c ON c.slug = v.category_slug
 ON CONFLICT (id) DO UPDATE
