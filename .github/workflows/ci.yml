@@ -232,6 +232,48 @@ jobs:
           if grep -q ' FAIL ' "$RUNNER_TEMP/pss.txt"; then exit 1; fi
           grep -q ' PASS ' "$RUNNER_TEMP/pss.txt"
 
+  # Linters de Dockerfile (hadolint) y de manifiestos de Kubernetes
+  # (kube-linter). Imagenes de version fija (hadolint v2.16.1, kube-linter
+  # v0.8.3) por digest, sin acciones de terceros.
+  hadolint:
+    name: Dockerfiles (hadolint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # hadolint v2.16.1
+      - name: Lint de los tres Dockerfiles
+        run: |
+          for f in frontend services/productos services/pedidos; do
+            echo "== $f/Dockerfile"
+            docker run --rm -i \
+              hadolint/hadolint@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d \
+              hadolint - < "$f/Dockerfile"
+          done
+
+  # PENDIENTE DE DECISION: k8s/ tiene hoy 5 hallazgos (no-anti-affinity x3 y
+  # env-var-secret x2, falso positivo: DB_SECRET_FILE es una ruta). Hasta
+  # resolverlos el job no hace fallar el CI (continue-on-error).
+  kube-linter:
+    name: Manifiestos de Kubernetes (kube-linter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # kube-linter v0.8.3
+      - name: Lint de k8s/
+        run: |
+          docker run --rm -v "$PWD/k8s:/k8s:ro" \
+            ghcr.io/stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 \
+            lint /k8s
+
   # IaC (Terraform): Checkov bloquea solo tres controles de IAM ya probados
   # contra el codigo real (CKV_AWS_109, 49 y 63). CKV_AWS_356 (Resource "*")
   # no se evalua: falla en politicas de solo lectura y de uso puntual que

@@ -1,4 +1,4 @@
-FROM python:3.13.18-slim-trixie
+FROM python:3.13.18-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -11,6 +11,9 @@ RUN groupadd --system --gid 10001 app \
 WORKDIR /srv
 COPY requirements.txt .
 # Security fixes for zlib1g, libzstd1, OpenSSL and glibc (Debian), only those packages.
+# Package versions are deliberately not pinned: --only-upgrade pulls in security
+# patches, and a pinned version breaks when the repository drops it.
+# hadolint ignore=DL3008
 RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin \
  && rm -rf /var/lib/apt/lists/*

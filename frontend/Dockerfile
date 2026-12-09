@@ -15,13 +15,16 @@
 #     -e COGNITO_ENDPOINT=$env:COGNITO_ENDPOINT `
 #     -e TRUSTED_PROXY_CIDR=$env:TRUSTED_PROXY_CIDR `
 #     -p 127.0.0.1:8080:8080 estore-frontend:0.1.0
-FROM nginxinc/nginx-unprivileged:1.31.7-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 
 # Security fixes: upgrade only the Alpine packages that carry HIGH/CRITICAL
 # vulnerabilities with a fix available. Needs root; the final USER 101 below
 # brings the container back to non-root.
 # nosemgrep: dockerfile.security.last-user-is-root.last-user-is-root -- root only for apk; the last USER (101) is non-root
 USER root
+# Package versions are deliberately not pinned: --upgrade pulls in security
+# patches, and a pinned version breaks when the repository drops it.
+# hadolint ignore=DL3018
 RUN apk add --no-cache --upgrade brotli-libs curl libcurl libexpat libxml2 libxslt musl musl-utils zlib busybox busybox-binsh ssl_client
 
 # Makes the entrypoint fill NGINX_LOCAL_RESOLVERS from /etc/resolv.conf, used by
