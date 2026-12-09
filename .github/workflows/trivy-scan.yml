@@ -49,3 +49,36 @@ jobs:
             trivy image --severity HIGH,CRITICAL --exit-code 1 \
               --ignore-unfixed --timeout 10m "$image"
           done
+      # Reportes aparte: no deciden si el job pasa o falla.
+      - name: Generar el reporte para DefectDojo
+        if: always()
+        continue-on-error: true
+        run: |
+          out="$RUNNER_TEMP/trivy-reports"
+          mkdir -p "$out"
+          trivy fs --scanners vuln,secret,misconfig \
+            --severity HIGH,CRITICAL --timeout 10m \
+            --format json --output "$out/trivy-repo.json" . \
+            || echo "::warning::Sin reporte de Trivy del repo"
+          # Si el escaneo del repo fallo, las imagenes todavia no existen.
+          for entry in productos:services/productos pedidos:services/pedidos frontend:frontend; do
+            name="${entry%%:*}"
+            image="estore-$name:ci"
+            { docker image inspect "$image" > /dev/null 2>&1 \
+              || docker build -t "$image" "${entry#*:}"; } \
+              && trivy image --severity HIGH,CRITICAL --ignore-unfixed --timeout 10m \
+                --format json --output "$out/trivy-image-$name.json" "$image" \
+              || echo "::warning::Sin reporte de Trivy de $image"
+          done
+      # actions/upload-artifact v7.0.2
+      - name: Guardar el reporte
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: report-trivy
+          path: |
+            ${{ runner.temp }}/trivy-reports/*.json
+          if-no-files-found: warn
+          retention-days: 30
+          overwrite: true
