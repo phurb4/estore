@@ -254,14 +254,10 @@ jobs:
               hadolint - < "$f/Dockerfile"
           done
 
-  # PENDIENTE DE DECISION: k8s/ tiene hoy 5 hallazgos (no-anti-affinity x3 y
-  # env-var-secret x2, falso positivo: DB_SECRET_FILE es una ruta). Hasta
-  # resolverlos el job no hace fallar el CI (continue-on-error).
   kube-linter:
     name: Manifiestos de Kubernetes (kube-linter)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       # actions/checkout v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
