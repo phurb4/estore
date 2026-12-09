@@ -47,6 +47,7 @@ provider "aws" {
     for_each = local.use_emulator ? [var.aws_endpoint_url] : []
     content {
       budgets        = endpoints.value
+      cloudwatchlogs = endpoints.value
       cognitoidp     = endpoints.value
       ec2            = endpoints.value
       ecr            = endpoints.value

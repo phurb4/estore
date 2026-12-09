@@ -136,3 +136,9 @@ variable "db_multi_az" {
   type        = bool
   default     = false
 }
+
+variable "flow_logs_retention_days" {
+  description = "Days the VPC flow log records are kept in CloudWatch Logs. Must be a value CloudWatch accepts (for example 7, 14, 30, 90)."
+  type        = number
+  default     = 14
+}
