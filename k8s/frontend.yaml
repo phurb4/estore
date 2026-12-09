@@ -24,6 +24,17 @@ spec:
     spec:
       serviceAccountName: frontend
       automountServiceAccountToken: false
+      # Prefer spreading the replicas across nodes. "preferred" and not
+      # "required" so the Pods still schedule on a single-node cluster (kind).
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: frontend
+                topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

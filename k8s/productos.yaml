@@ -13,6 +13,8 @@ metadata:
   namespace: estore
   labels:
     app: productos
+  annotations:
+    ignore-check.kube-linter.io/env-var-secret: "DB_SECRET_FILE holds the path of a mounted file, not a secret value."
 spec:
   replicas: 2
   selector:
@@ -25,6 +27,17 @@ spec:
     spec:
       serviceAccountName: productos
       automountServiceAccountToken: false
+      # Prefer spreading the replicas across nodes. "preferred" and not
+      # "required" so the Pods still schedule on a single-node cluster (kind).
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: productos
+                topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
