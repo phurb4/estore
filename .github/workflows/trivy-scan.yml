@@ -80,5 +80,5 @@ jobs:
           path: |
             ${{ runner.temp }}/trivy-reports/*.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
           overwrite: true

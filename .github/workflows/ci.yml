@@ -273,7 +273,7 @@ jobs:
           path: |
             ${{ runner.temp }}/checkov.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
           overwrite: true
 
   # Deteccion de secretos: gitleaks escanea todo el historial de git (no solo
@@ -322,7 +322,7 @@ jobs:
           path: |
             ${{ runner.temp }}/gitleaks.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
           overwrite: true
 
   semgrep:
@@ -356,7 +356,7 @@ jobs:
           path: |
             semgrep.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
           overwrite: true
 
   # DAST pasivo (ZAP baseline) contra el frontend solo: el sitio estatico y sus
@@ -415,7 +415,7 @@ jobs:
             ${{ runner.temp }}/zap/zap-baseline.xml
             ${{ runner.temp }}/zap/zap-baseline.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
           overwrite: true
       - name: Registros del frontend si algo fallo
         if: failure()
