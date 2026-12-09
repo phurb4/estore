@@ -3,10 +3,16 @@
 # Runs once, on first start with an empty data volume, after the Products
 # schema/seed and the Orders schema (the tables must exist before the GRANT).
 # Name and password come from the environment; nothing is written here.
+# The password can also come from a file (ORDERS_DB_PASSWORD_FILE, e.g. a mounted
+# secret): if that variable is set, the file wins over ORDERS_DB_PASSWORD.
 # Least privilege: read products, insert and read orders. No UPDATE or DELETE.
 # SELECT on the order tables is safe only because row-level security (see
 # 04-orders-schema.sql) limits it to the rows of the customer in app.user_id.
 set -e
+
+if [ -n "${ORDERS_DB_PASSWORD_FILE:-}" ]; then
+  ORDERS_DB_PASSWORD="$(tr -d '\r\n' < "$ORDERS_DB_PASSWORD_FILE")"
+fi
 
 : "${ORDERS_DB_USER:?Set ORDERS_DB_USER}"
 : "${ORDERS_DB_PASSWORD:?Set ORDERS_DB_PASSWORD}"
