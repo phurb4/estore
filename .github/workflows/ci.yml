@@ -253,6 +253,28 @@ jobs:
             "$CHECKOV_IMAGE" \
             -d /tf --framework terraform \
             --check CKV_AWS_109,CKV_AWS_49,CKV_AWS_63
+      # Reporte aparte: no decide si el job pasa o falla.
+      - name: Generar el reporte para DefectDojo
+        if: always()
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD/terraform:/tf:ro" \
+            "$CHECKOV_IMAGE" \
+            -d /tf --framework terraform \
+            --check CKV_AWS_109,CKV_AWS_49,CKV_AWS_63 \
+            --soft-fail -o json > "$RUNNER_TEMP/checkov.json"
+      # actions/upload-artifact v7.0.2
+      - name: Guardar el reporte
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: report-checkov
+          path: |
+            ${{ runner.temp }}/checkov.json
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
 
   # Deteccion de secretos: gitleaks escanea todo el historial de git (no solo
   # el ultimo commit), asi que fetch-depth 0. Binario de version fija con
@@ -283,6 +305,25 @@ jobs:
           echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
       - name: Escanear el historial
         run: gitleaks git --no-banner --redact --exit-code 1 .
+      # Reporte aparte: no decide si el job pasa o falla.
+      - name: Generar el reporte para DefectDojo
+        if: always()
+        continue-on-error: true
+        run: |
+          gitleaks git --no-banner --redact --exit-code 0 \
+            --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" .
+      # actions/upload-artifact v7.0.2
+      - name: Guardar el reporte
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: report-gitleaks
+          path: |
+            ${{ runner.temp }}/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
 
   semgrep:
     name: SAST (Semgrep)
@@ -298,6 +339,25 @@ jobs:
       # Reglas fijas (p/default), sin enviar metricas, y falla si hay hallazgos.
       - name: Escanear servicios y frontend
         run: semgrep scan --config p/default --metrics=off --error services frontend
+      # Reporte aparte: no decide si el job pasa o falla.
+      - name: Generar el reporte para DefectDojo
+        if: always()
+        continue-on-error: true
+        run: |
+          semgrep scan --config p/default --metrics=off \
+            --json --output semgrep.json services frontend
+      # actions/upload-artifact v7.0.2
+      - name: Guardar el reporte
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: report-semgrep
+          path: |
+            semgrep.json
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
 
   # DAST pasivo (ZAP baseline) contra el frontend solo: el sitio estatico y sus
   # cabeceras de seguridad. Los servicios y la base no participan (los upstreams
@@ -343,7 +403,20 @@ jobs:
           chmod 777 "$RUNNER_TEMP/zap"
           docker run --rm --network zapnet -v "$RUNNER_TEMP/zap:/zap/wrk" \
             "$ZAP_IMAGE" zap-baseline.py -t http://frontend:8080 \
-            -J zap-baseline.json -I
+            -J zap-baseline.json -x zap-baseline.xml -I
+      # actions/upload-artifact v7.0.2
+      - name: Guardar el reporte
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: report-zap
+          path: |
+            ${{ runner.temp }}/zap/zap-baseline.xml
+            ${{ runner.temp }}/zap/zap-baseline.json
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
       - name: Registros del frontend si algo fallo
         if: failure()
         run: docker logs --tail 80 frontend || true
