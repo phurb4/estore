@@ -270,6 +270,56 @@ jobs:
             ghcr.io/stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 \
             lint /k8s
 
+  # SBOM (inventario de componentes) de las tres imagenes con Syft, en formato
+  # CycloneDX. Binario de version fija con SHA256 verificado, sin acciones de
+  # terceros. El SBOM queda como artefacto de la corrida.
+  sbom:
+    name: SBOM (Syft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SYFT_VERSION: "1.57.2"
+      SYFT_SHA256: ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b
+      # Sin consulta de version nueva al arrancar: la version va fija.
+      SYFT_CHECK_FOR_APP_UPDATE: "false"
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Instalar Syft (version fija, SHA256 verificado)
+        run: |
+          file="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/$file"
+          echo "${SYFT_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/syft-bin"
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/syft-bin" syft
+          echo "$RUNNER_TEMP/syft-bin" >> "$GITHUB_PATH"
+      - name: Construir las imagenes
+        run: |
+          docker build -t estore-productos:ci services/productos
+          docker build -t estore-pedidos:ci services/pedidos
+          docker build -t estore-frontend:ci frontend
+      - name: Generar el SBOM de cada imagen
+        run: |
+          out="$RUNNER_TEMP/sbom"
+          mkdir -p "$out"
+          for name in productos pedidos frontend; do
+            syft scan "docker:estore-$name:ci" \
+              -o "cyclonedx-json=$out/sbom-$name.cdx.json"
+          done
+      # actions/upload-artifact v7.0.2
+      - name: Guardar el SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sbom
+          path: |
+            ${{ runner.temp }}/sbom/*.json
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
   # IaC (Terraform): Checkov bloquea solo tres controles de IAM ya probados
   # contra el codigo real (CKV_AWS_109, 49 y 63). CKV_AWS_356 (Resource "*")
   # no se evalua: falla en politicas de solo lectura y de uso puntual que
