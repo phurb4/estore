@@ -10,12 +10,12 @@ RUN groupadd --system --gid 10001 app \
 
 WORKDIR /srv
 COPY requirements.txt .
-# Security fixes for zlib1g, libzstd1, OpenSSL and glibc (Debian), only those packages.
+# Security fixes for zlib1g, libzstd1, OpenSSL, glibc and shadow (Debian), only those packages.
 # Package versions are deliberately not pinned: --only-upgrade pulls in security
 # patches, and a pinned version breaks when the repository drops it.
 # hadolint ignore=DL3008
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin passwd login.defs \
  && rm -rf /var/lib/apt/lists/*
 # pip is removed after installing: its bundled copies of msgpack, urllib3 and
 # setuptools carried HIGH vulnerabilities, and the running service never needs pip.
