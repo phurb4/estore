@@ -92,9 +92,11 @@ data "aws_iam_policy_document" "endpoint_ecr" {
 # Secrets Manager: read only the project's own secrets.
 data "aws_iam_policy_document" "endpoint_secrets" {
   statement {
-    sid       = "ReadProjectSecrets"
-    effect    = "Allow"
-    actions   = ["secretsmanager:GetSecretValue"]
+    sid    = "ReadProjectSecrets"
+    effect = "Allow"
+    # DescribeSecret too: the Secrets Manager documentation for the CSI driver
+    # (ASCP) tells to grant GetSecretValue and DescribeSecret to the pod role.
+    actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
     resources = [for secret in aws_secretsmanager_secret.db : secret.arn]
 
     principals {

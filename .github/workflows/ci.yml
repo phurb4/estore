@@ -212,8 +212,26 @@ jobs:
           persist-credentials: false
       # kubeconform v0.7.0
       - name: Validar el esquema (kubeconform)
+        env:
+          # Test values only, not real ones (RFC 5737 documentation ranges).
+          TEST_VPC_CIDR: 192.0.2.0/24
+          TEST_DB_CIDR_A: 198.51.100.0/24
+          TEST_DB_CIDR_B: 203.0.113.0/24
         run: |
+          # Same literal substitution as the deployment steps in the manifest.
+          vpc="[{ipBlock: {cidr: $TEST_VPC_CIDR}}]"
+          db="[{ipBlock: {cidr: $TEST_DB_CIDR_A}}, {ipBlock: {cidr: $TEST_DB_CIDR_B}}]"
+          policies="$(cat k8s/networkpolicies.yaml)"
+          policies="${policies//'${VPC_CIDR}'/$vpc}"
+          policies="${policies//'${DB_CIDR}'/$db}"
+          printf '%s\n' "$policies" > "$RUNNER_TEMP/networkpolicies.yaml"
+          if grep -nF '${' "$RUNNER_TEMP/networkpolicies.yaml"; then
+            echo "::error::Unreplaced placeholder in networkpolicies.yaml"
+            exit 1
+          fi
+          # The substituted copy is mounted over the original one.
           docker run --rm -v "$PWD/k8s:/k8s:ro" \
+            -v "$RUNNER_TEMP/networkpolicies.yaml:/k8s/networkpolicies.yaml:ro" \
             -v "$PWD/.github/crd-schemas:/crd-schemas:ro" \
             ghcr.io/yannh/kubeconform@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c \
             -strict -summary -kubernetes-version 1.34.0 \
@@ -265,8 +283,27 @@ jobs:
           persist-credentials: false
       # kube-linter v0.8.3
       - name: Lint de k8s/
+        env:
+          # Test values only, not real ones (RFC 5737 documentation ranges).
+          TEST_VPC_CIDR: 192.0.2.0/24
+          TEST_DB_CIDR_A: 198.51.100.0/24
+          TEST_DB_CIDR_B: 203.0.113.0/24
         run: |
+          # Same literal substitution as the deployment steps in the manifest.
+          # Without it, kube-linter silently skips the policies it cannot parse.
+          vpc="[{ipBlock: {cidr: $TEST_VPC_CIDR}}]"
+          db="[{ipBlock: {cidr: $TEST_DB_CIDR_A}}, {ipBlock: {cidr: $TEST_DB_CIDR_B}}]"
+          policies="$(cat k8s/networkpolicies.yaml)"
+          policies="${policies//'${VPC_CIDR}'/$vpc}"
+          policies="${policies//'${DB_CIDR}'/$db}"
+          printf '%s\n' "$policies" > "$RUNNER_TEMP/networkpolicies.yaml"
+          if grep -nF '${' "$RUNNER_TEMP/networkpolicies.yaml"; then
+            echo "::error::Unreplaced placeholder in networkpolicies.yaml"
+            exit 1
+          fi
+          # The substituted copy is mounted over the original one.
           docker run --rm -v "$PWD/k8s:/k8s:ro" \
+            -v "$RUNNER_TEMP/networkpolicies.yaml:/k8s/networkpolicies.yaml:ro" \
             ghcr.io/stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 \
             lint /k8s
 
