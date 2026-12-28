@@ -1,3 +1,11 @@
+# DEPLOY (PowerShell, from the repo root; terraform/ must point at the right
+# environment). Two placeholders must be replaced before applying; each step is
+# one line:
+#   1. $vpc = '[{ipBlock: {cidr: ' + (terraform -chdir=terraform output -raw vpc_cidr) + '}}]'
+#   2. $db = '[' + (((terraform -chdir=terraform output -json database_subnet_cidrs | ConvertFrom-Json) | ForEach-Object { "{ipBlock: {cidr: $_}}" }) -join ', ') + ']'
+#   3. (Get-Content k8s\networkpolicies.yaml -Raw).Replace('${VPC_CIDR}', $vpc).Replace('${DB_CIDR}', $db) | kubectl apply -f -
+# The two values are public network ranges, not secrets. Applying the file
+# without step 3 fails on purpose (a string where a list is required).
 # Default deny, then open only what the store needs:
 #   Internet -> gateway proxy -> frontend -> productos / pedidos -> database
 # NetworkPolicy is enforced only if the cluster's network plugin supports it.
@@ -95,17 +103,16 @@ spec:
         - protocol: TCP
           port: 8000
   egress:
-    - to:
-        # Database (RDS) inside the VPC. Adjust to the VPC range of the
-        # environment: this is the private 10.x block.
-        - ipBlock:
-            cidr: 10.0.0.0/8
+    # Database (RDS): only its private subnets (list of ipBlock peers, see the
+    # deployment steps at the top). Unsubstituted, this line is a string where
+    # a list is required, so the apply is refused and nothing is opened.
+    - to: ${DB_CIDR}
       ports:
         - protocol: TCP
           port: 5432
 ---
 # Orders API: only the frontend may call it; it reaches the database and,
-# over HTTPS, the identity provider's public keys (JWKS).
+# over HTTPS inside the VPC, the identity provider's public keys (JWKS).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -125,19 +132,21 @@ spec:
         - protocol: TCP
           port: 8000
   egress:
-    - to:
-        - ipBlock:
-            cidr: 10.0.0.0/8
+    # Database (RDS): only its private subnets, as for productos.
+    - to: ${DB_CIDR}
       ports:
         - protocol: TCP
           port: 5432
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
+    # HTTPS to the VPC range: with private DNS, the interface VPC endpoint of
+    # Cognito answers on a private address (nodes without Internet). The Cognito
+    # "VPC interface endpoints" page says systems in a VPC can reach the user
+    # pool discovery endpoints (.well-known/jwks.json) through it, as long as the
+    # user pool has no domain (this project's pool has none). VPC_CIDR is the
+    # VPC range (the endpoints live inside it).
+    # There is deliberately no rule for outbound Internet HTTPS. If the JWKS
+    # fetch fails in a cluster without the endpoint (for example kind with a
+    # public identity provider), add a rule for 0.0.0.0/0 on port 443 there.
+    - to: ${VPC_CIDR}
       ports:
         - protocol: TCP
           port: 443

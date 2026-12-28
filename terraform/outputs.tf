@@ -22,3 +22,13 @@ output "private_subnet_ids" {
   description = "Private subnet of each availability zone."
   value       = { for az, subnet in aws_subnet.private : az => subnet.id }
 }
+
+output "vpc_cidr" {
+  description = "CIDR block of the VPC (the VPC endpoints are inside it). Used to fill VPC_CIDR in k8s/networkpolicies.yaml."
+  value       = aws_vpc.main.cidr_block
+}
+
+output "database_subnet_cidrs" {
+  description = "CIDR block of each private subnet of the database subnet group (RDS), in availability zone order. Used to fill DB_CIDR in k8s/networkpolicies.yaml."
+  value       = [for az in sort(keys(aws_subnet.private)) : aws_subnet.private[az].cidr_block]
+}
