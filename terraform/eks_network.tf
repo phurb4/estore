@@ -96,7 +96,8 @@ resource "aws_subnet" "public" {
 }
 
 resource "aws_internet_gateway" "main" {
-  count = local.eks_egress_enabled ? 1 : 0
+  # A VPC has one Internet Gateway: shared by the NAT egress and the public ALB.
+  count = local.eks_egress_enabled || var.create_public_alb ? 1 : 0
 
   vpc_id = aws_vpc.main.id
 
