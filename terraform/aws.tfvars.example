@@ -14,3 +14,7 @@ budget_alert_emails = ["you@example.test"]
 
 # Only used to build the IAM policy ARNs while the state is kept locally.
 state_bucket_name = "estore-tfstate-aws"
+
+# Public address of the store (a reserved test domain here). When set, Terraform
+# requests a free ACM certificate for it. Use your own domain in aws.tfvars.
+# public_domain_name = "store.example.test"
