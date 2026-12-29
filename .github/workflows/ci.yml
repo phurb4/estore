@@ -217,6 +217,10 @@ jobs:
           TEST_VPC_CIDR: 192.0.2.0/24
           TEST_DB_CIDR_A: 198.51.100.0/24
           TEST_DB_CIDR_B: 203.0.113.0/24
+          TEST_ALB_CIDR: 192.0.2.0/24
+          TEST_PUBLIC_HOST: store.example.invalid
+          TEST_CERT_ARN: arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000000
+          TEST_ALB_SG_ID: sg-00000000000000000
         run: |
           # Same literal substitution as the deployment steps in the manifest.
           vpc="[{ipBlock: {cidr: $TEST_VPC_CIDR}}]"
@@ -229,9 +233,25 @@ jobs:
             echo "::error::Unreplaced placeholder in networkpolicies.yaml"
             exit 1
           fi
-          # The substituted copy is mounted over the original one.
+          # Public entry point: same substitution for its two manifests.
+          alb="[{ipBlock: {cidr: $TEST_ALB_CIDR}}]"
+          ingress="$(cat k8s/ingress.yaml)"
+          ingress="${ingress//'${PUBLIC_HOST}'/$TEST_PUBLIC_HOST}"
+          ingress="${ingress//'${CERT_ARN}'/$TEST_CERT_ARN}"
+          ingress="${ingress//'${ALB_SG_ID}'/$TEST_ALB_SG_ID}"
+          printf '%s\n' "$ingress" > "$RUNNER_TEMP/ingress.yaml"
+          frontend_alb="$(cat k8s/networkpolicy-frontend-alb.yaml)"
+          frontend_alb="${frontend_alb//'${ALB_CIDR}'/$alb}"
+          printf '%s\n' "$frontend_alb" > "$RUNNER_TEMP/networkpolicy-frontend-alb.yaml"
+          if grep -nF '${' "$RUNNER_TEMP/ingress.yaml" "$RUNNER_TEMP/networkpolicy-frontend-alb.yaml"; then
+            echo "::error::Unreplaced placeholder in the public manifests"
+            exit 1
+          fi
+          # The substituted copies are mounted over the original ones.
           docker run --rm -v "$PWD/k8s:/k8s:ro" \
             -v "$RUNNER_TEMP/networkpolicies.yaml:/k8s/networkpolicies.yaml:ro" \
+            -v "$RUNNER_TEMP/ingress.yaml:/k8s/ingress.yaml:ro" \
+            -v "$RUNNER_TEMP/networkpolicy-frontend-alb.yaml:/k8s/networkpolicy-frontend-alb.yaml:ro" \
             -v "$PWD/.github/crd-schemas:/crd-schemas:ro" \
             ghcr.io/yannh/kubeconform@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c \
             -strict -summary -kubernetes-version 1.34.0 \
@@ -288,6 +308,10 @@ jobs:
           TEST_VPC_CIDR: 192.0.2.0/24
           TEST_DB_CIDR_A: 198.51.100.0/24
           TEST_DB_CIDR_B: 203.0.113.0/24
+          TEST_ALB_CIDR: 192.0.2.0/24
+          TEST_PUBLIC_HOST: store.example.invalid
+          TEST_CERT_ARN: arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000000
+          TEST_ALB_SG_ID: sg-00000000000000000
         run: |
           # Same literal substitution as the deployment steps in the manifest.
           # Without it, kube-linter silently skips the policies it cannot parse.
@@ -301,9 +325,25 @@ jobs:
             echo "::error::Unreplaced placeholder in networkpolicies.yaml"
             exit 1
           fi
-          # The substituted copy is mounted over the original one.
+          # Public entry point: same substitution for its two manifests.
+          alb="[{ipBlock: {cidr: $TEST_ALB_CIDR}}]"
+          ingress="$(cat k8s/ingress.yaml)"
+          ingress="${ingress//'${PUBLIC_HOST}'/$TEST_PUBLIC_HOST}"
+          ingress="${ingress//'${CERT_ARN}'/$TEST_CERT_ARN}"
+          ingress="${ingress//'${ALB_SG_ID}'/$TEST_ALB_SG_ID}"
+          printf '%s\n' "$ingress" > "$RUNNER_TEMP/ingress.yaml"
+          frontend_alb="$(cat k8s/networkpolicy-frontend-alb.yaml)"
+          frontend_alb="${frontend_alb//'${ALB_CIDR}'/$alb}"
+          printf '%s\n' "$frontend_alb" > "$RUNNER_TEMP/networkpolicy-frontend-alb.yaml"
+          if grep -nF '${' "$RUNNER_TEMP/ingress.yaml" "$RUNNER_TEMP/networkpolicy-frontend-alb.yaml"; then
+            echo "::error::Unreplaced placeholder in the public manifests"
+            exit 1
+          fi
+          # The substituted copies are mounted over the original ones.
           docker run --rm -v "$PWD/k8s:/k8s:ro" \
             -v "$RUNNER_TEMP/networkpolicies.yaml:/k8s/networkpolicies.yaml:ro" \
+            -v "$RUNNER_TEMP/ingress.yaml:/k8s/ingress.yaml:ro" \
+            -v "$RUNNER_TEMP/networkpolicy-frontend-alb.yaml:/k8s/networkpolicy-frontend-alb.yaml:ro" \
             ghcr.io/stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 \
             lint /k8s
 

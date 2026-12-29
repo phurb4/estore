@@ -1,0 +1,33 @@
+# Helm values of the AWS Load Balancer Controller (chart 3.6.3).
+# The ${...} placeholders are replaced in a temporary copy before installing.
+replicaCount: 2
+clusterName: ${CLUSTER_NAME}
+# Required: nodes use IMDSv2 with hop limit 1, so the pod cannot look these up.
+region: ${AWS_REGION}
+vpcId: ${VPC_ID}
+image:
+  repository: ${LBC_REPOSITORY}
+  # The template builds repository:tag; "tag@sha256:..." pins it by digest.
+  tag: "v3.6.3@${LBC_DIGEST}"
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+# No endpoints and no IAM permissions for these services.
+enableShield: false
+enableWaf: false
+enableWafv2: false
+# Terraform manages the security group.
+enableBackendSecurityGroup: false
+# Do not intercept Service creation.
+enableServiceMutatorWebhook: false
+defaultTags:
+  Project: ${TAG_PROJECT}
+  Environment: ${TAG_ENVIRONMENT}
+  ManagedBy: ${TAG_MANAGEDBY}
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
