@@ -1,0 +1,32 @@
+# Replaces the "frontend" policy of k8s/networkpolicies.yaml (same name: apply it
+# after that file). productos and pedidos do not change: they accept only the
+# frontend.
+# Traffic comes from the ALB (not from the controller pod), with addresses of its
+# subnets. ALB_CIDR is a list, in the same format as DB_CIDR:
+#   [{ipBlock: {cidr: ...}}, {ipBlock: {cidr: ...}}]
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+  namespace: estore
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from: ${ALB_CIDR}
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: productos
+        - podSelector:
+            matchLabels:
+              app: pedidos
+      ports:
+        - protocol: TCP
+          port: 8000

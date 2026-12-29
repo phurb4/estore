@@ -1,0 +1,31 @@
+# Public entry point: an ALB with HTTPS in front of the frontend. The API is not
+# exposed: Nginx forwards /api/products and /api/orders inside the cluster.
+# Replace ${PUBLIC_HOST}, ${CERT_ARN} and ${ALB_SG_ID} before applying.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: estore
+  namespace: estore
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/certificate-arn: "${CERT_ARN}"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    # With our own security group, inbound-cidrs is not used: Terraform sets access.
+    alb.ingress.kubernetes.io/security-groups: "${ALB_SG_ID}"
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "false"
+    alb.ingress.kubernetes.io/healthcheck-path: /
+spec:
+  ingressClassName: alb
+  rules:
+    - host: "${PUBLIC_HOST}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 8080
