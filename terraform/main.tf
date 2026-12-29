@@ -8,8 +8,9 @@ locals {
     ManagedBy   = "terraform"
   }
 
-  # One private image repository per container image of the project.
-  services = toset(["frontend", "pedidos", "productos"])
+  # One private image repository per container image of the project, plus the
+  # mirror of the AWS Load Balancer Controller image (the nodes have no Internet).
+  services = toset(["frontend", "pedidos", "productos", "aws-load-balancer-controller"])
 }
 
 # Which account are we really talking to? If the endpoint configuration is
