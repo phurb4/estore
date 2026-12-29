@@ -31,9 +31,9 @@ variable "expected_account_id" {
 }
 
 variable "db_engine_version" {
-  description = "PostgreSQL major version for RDS."
+  description = "PostgreSQL version for RDS. Pinned to a minor release so security fixes are explicit; check the list with aws rds describe-db-engine-versions before each session."
   type        = string
-  default     = "18"
+  default     = "18.7"
 }
 
 variable "db_instance_class" {
