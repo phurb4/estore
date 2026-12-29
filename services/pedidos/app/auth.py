@@ -54,7 +54,9 @@ LEEWAY = 5                # seconds of clock skew accepted on exp / iat
 MAX_TOKEN_LENGTH = 4096
 
 _BEARER_RE = re.compile(r"^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$", re.IGNORECASE)
-_KID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+# The kid is only a lookup key into the JWKS (never used in a path, URL or command).
+# Real Cognito kids are standard base64 (44 chars, e.g. ending in "="), so + / = are allowed.
+_KID_RE = re.compile(r"^[A-Za-z0-9_.:+/=-]{1,128}$")
 _SUB_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE
 )

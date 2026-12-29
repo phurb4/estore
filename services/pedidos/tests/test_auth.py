@@ -201,6 +201,25 @@ def test_unknown_kid_is_rejected(verifier, key):
         verifier.verify(make_token(key, kid="key-unknown"))
 
 
+def test_cognito_style_base64_kid_is_accepted(server, key):
+    # Real Cognito key ids are 44-char standard base64 (can contain + / =).
+    kid = "abcdEFGH0123456789+/abcdEFGH0123456789abcdE="
+    assert len(kid) == 44
+    server.keys = [_jwk(key, kid)]
+    verifier = TokenVerifier(ISSUER, server.url, CLIENT_ID)
+    assert verifier.verify(make_token(key, kid=kid))
+
+
+@pytest.mark.parametrize(
+    "kid", ["", "a b", "a\nb", "a<b", "a'b", 'a"b', "a;b", "a\\b", "k" * 129]
+)
+def test_unsafe_kid_is_rejected_without_network(server, key, kid):
+    verifier = TokenVerifier(ISSUER, server.url, CLIENT_ID)
+    with pytest.raises(AuthError):
+        verifier.verify(make_token(key, kid=kid))
+    assert server.hits == 0
+
+
 def test_token_without_kid_is_rejected_without_network(server, key):
     verifier = TokenVerifier(ISSUER, server.url, CLIENT_ID)
     token = jwt.encode({"sub": str(uuid.uuid4())}, key, algorithm="RS256")
