@@ -362,3 +362,9 @@ resource "aws_eks_pod_identity_association" "eks_service" {
 
   depends_on = [aws_eks_addon.pod_identity_agent]
 }
+
+# Name of the cluster, read by the public-phase scripts (null when create_eks is false).
+output "eks_cluster_name" {
+  description = "Name of the EKS cluster (null when create_eks is false)."
+  value       = one(aws_eks_cluster.main[*].name)
+}
