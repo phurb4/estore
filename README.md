@@ -4,6 +4,10 @@
 
 ![Arquitectura de Electronics Store](assets/01Diagram_eStore_ES.png)
 
+🎬 **Video de la prueba en AWS real** (catálogo, login con Cognito, pedido e historial):
+
+[![Video: Electronics Store funcionando en AWS real](assets/06VideoPoster.png)](https://youtu.be/TtEgKp5rehM)
+
 Tienda online ficticia de electrónica, construida como proyecto de portfolio de seguridad y cloud. No procesa pagos reales: es la excusa para mostrar un ciclo completo de **construcción segura** (Fase 1), sobre el que después se apoya un proyecto de monitoreo, detección y respuesta (Fase 2).
 
 > **Transparencia:** diseñé la arquitectura y tomé las decisiones, pero soy nuevo escribiendo código e infraestructura. Usé Claude (IA) para generar código y comandos, y yo los ejecuté, probé y depuré. Cada cambio pasa por una rama, un pull request y un CI en verde, y cada herramienta elegida tiene documentadas las alternativas descartadas y el motivo.
@@ -119,6 +123,10 @@ Los archivos `.github/crd-schemas/secrets-store.csi.x-k8s.io/secretproviderclass
 # Electronics Store — English
 
 ![Electronics Store architecture](assets/02Diagram_eStore_EN.png)
+
+🎬 **Real AWS test video** (catalog, Cognito login, order and order history):
+
+[![Video: Electronics Store running on real AWS](assets/06VideoPoster.png)](https://youtu.be/TtEgKp5rehM)
 
 A fictional online electronics store built as a security and cloud portfolio project. It processes no real payments: it is the excuse to show a full **secure build** cycle (Phase 1), on top of which a monitoring, detection and response project (Phase 2) will be built.
 
